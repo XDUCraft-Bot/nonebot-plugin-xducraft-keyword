@@ -60,8 +60,8 @@ def _normalize_replies(raw: Any) -> List[str]:
 
     replies = []
     for item in raw[:MAX_REPLIES_PER_TRIGGER]:
-        reply = as_str(item)[:MAX_REPLY_LENGTH]
-        if reply:
+        reply = (item if isinstance(item, str) else as_str(item))[:MAX_REPLY_LENGTH]
+        if reply.strip():
             replies.append(reply)
     return replies
 
@@ -244,17 +244,14 @@ def _validate_reply_list(raw: Any, *, allow_empty: bool) -> List[str]:
     if not allow_empty and not raw:
         raise ValueError("replies_required")
 
-    replies: List[str] = []
-    for value in raw:
-        if not isinstance(value, str):
+    for reply in raw:
+        if not isinstance(reply, str):
             raise ValueError("reply_must_be_string")
-        reply = as_str(value)
-        if not reply:
+        if not reply.strip():
             raise ValueError("reply_must_not_be_empty")
         if len(reply) > MAX_REPLY_LENGTH:
             raise ValueError("reply_too_long")
-        replies.append(reply)
-    return replies
+    return raw
 
 
 def _validate_scope_payload(
@@ -428,15 +425,11 @@ def add_rule(
     keyword = as_str(keyword)
     if isinstance(replies, (str, bytes)):
         return None
-    reply_list = list(replies)
-    cleaned_replies = [as_str(reply) for reply in reply_list]
-    if not keyword or not cleaned_replies:
+    try:
+        reply_list = _validate_reply_list(list(replies), allow_empty=False)
+    except ValueError:
         return None
-    if (
-        len(keyword) > MAX_KEYWORD_LENGTH
-        or len(cleaned_replies) > MAX_REPLIES_PER_TRIGGER
-        or any(not reply or len(reply) > MAX_REPLY_LENGTH for reply in cleaned_replies)
-    ):
+    if not keyword or len(keyword) > MAX_KEYWORD_LENGTH:
         return None
     if match not in MATCH_MODES:
         return None
@@ -447,7 +440,7 @@ def add_rule(
         "id": uuid.uuid4().hex[:8],
         "keywords": [keyword],
         "match": match,
-        "replies": cleaned_replies,
+        "replies": reply_list,
         "enabled": True,
         "cooldown": max(0, int(cooldown)),
         "created_at": int(time.time()),
@@ -536,22 +529,18 @@ def set_join_replies(group_id: int, replies: Sequence[str]) -> bool:
     """设置本群入群欢迎消息；内容不合法时不写入。"""
     if isinstance(replies, (str, bytes)):
         return False
-    reply_list = list(replies)
-    cleaned_replies = [as_str(reply) for reply in reply_list]
-    if (
-        not cleaned_replies
-        or len(cleaned_replies) > MAX_REPLIES_PER_TRIGGER
-        or any(not reply or len(reply) > MAX_REPLY_LENGTH for reply in cleaned_replies)
-    ):
+    try:
+        reply_list = _validate_reply_list(list(replies), allow_empty=False)
+    except ValueError:
         return False
 
     def mutate(config: Dict[str, Any]) -> bool:
         group = config["groups"].setdefault(
             str(int(group_id)), {"rules": [], "join_replies": [], "default_cooldown": 10}
         )
-        if group.get("join_replies", []) == cleaned_replies:
+        if group.get("join_replies", []) == reply_list:
             return False
-        group["join_replies"] = cleaned_replies
+        group["join_replies"] = reply_list
         return True
 
     return bool(_store.mutate(mutate))

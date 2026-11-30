@@ -20,7 +20,10 @@ def ui(group, order, *, scope="group", **extra):
 class TextSegment(ConfigModel):
     model_config = ConfigDict(title="文字")
     type: Literal["text"] = "text"
-    text: StrictStr = Field(min_length=1, title="文字", description="CQ 形式的文字也只作为纯文字发送")
+    text: StrictStr = Field(
+        min_length=1, title="文字", description="支持换行；CQ 形式的文字也只作为纯文字发送",
+        json_schema_extra={"x-ui-widget": "textarea"},
+    )
 
 
 class ImageSegment(ConfigModel):

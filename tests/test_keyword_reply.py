@@ -65,12 +65,14 @@ def enabled_keyword(enable_plugin, isolate_keyword_storage):
 
 def test_multi_replies_and_join_replies_persist():
 
-    rule = dm.add_rule("规则", ["第一条", "第二条"], group_id=GROUP_ID)
+    reply = "\n第一条\n\n下一行\n"
+    welcome = "\n欢迎\n\n  请先看群公告\n"
+    rule = dm.add_rule("规则", [reply, "第二条"], group_id=GROUP_ID)
     assert rule is not None
-    assert dm.match_rules("触发规则", GROUP_ID)["replies"] == ["第一条", "第二条"]
+    assert dm.match_rules("触发规则", GROUP_ID)["replies"] == [reply, "第二条"]
 
-    assert dm.set_join_replies(GROUP_ID, ["欢迎", "请先看群公告"]) is True
-    assert dm.get_join_replies(GROUP_ID) == ["欢迎", "请先看群公告"]
+    assert dm.set_join_replies(GROUP_ID, [welcome, "第二条欢迎"]) is True
+    assert dm.get_join_replies(GROUP_ID) == [welcome, "第二条欢迎"]
     assert dm.match_rules("触发规则", GROUP_ID + 1) is None
     assert dm.get_join_replies(GROUP_ID + 1) == []
 
@@ -170,6 +172,32 @@ async def test_member_join_mentions_new_member_then_sends_remaining_messages(moc
     assert f"[CQ:at,qq={USER_ID}]" in sent[0]
     assert "欢迎加入" in sent[0]
     assert sent[1] == "请先看群公告"
+
+
+@pytest.mark.asyncio
+async def test_web_welcome_preserves_line_breaks_through_storage_and_sending(enabled_keyword):
+    from xducraft_bot.shared.configuration import ConfigurationError, update_config
+
+    welcome = "\n欢迎加入\n\n  请先看群公告\n"
+    payload = {
+        "rules": [],
+        "join_replies": [[{"type": "text", "text": welcome}]],
+        "default_cooldown": 10,
+    }
+    saved = await update_config("keyword", payload, "group", GROUP_ID)
+    assert saved.values["join_replies"] == payload["join_replies"]
+    assert dm.get_join_replies(GROUP_ID) == [welcome]
+
+    blank = {**payload, "join_replies": [[{"type": "text", "text": "\n \t\n"}]]}
+    with pytest.raises(ConfigurationError):
+        await update_config("keyword", blank, "group", GROUP_ID)
+
+    bot = MagicMock(self_id="10000", send=AsyncMock())
+    event = MagicMock(group_id=GROUP_ID, user_id=USER_ID)
+    await keyword.handle_member_join(bot, event)
+
+    bot.send.assert_awaited_once()
+    assert str(bot.send.await_args.args[1]) == f"[CQ:at,qq={USER_ID}] {welcome}"
 
 
 @pytest.mark.asyncio
@@ -380,7 +408,7 @@ def test_legacy_rules_freeze_once_with_stable_ids_and_order(mocker, tmp_path, le
                     "id": "shared-id", "keywords": ["同名"], "replies": ["本群优先"],
                     "match": dm.MATCH_EXACT, "enabled": True, "cooldown": 0, "created_at": 22,
                 }],
-                "join_replies": ["已有欢迎"],
+                "join_replies": ["\n已有欢迎\n\n请先看群公告\n"],
             },
             str(other_group): {},
         },
@@ -408,7 +436,7 @@ def test_legacy_rules_freeze_once_with_stable_ids_and_order(mocker, tmp_path, le
     assert dm.match_rules("同名", GROUP_ID)["replies"] == ["本群优先"]
     assert dm.match_rules("包含同名", GROUP_ID)["replies"] == [opaque_reply, "全局第二条"]
     assert dm.get_group_rules(other_group)[0]["id"] == "shared-id"
-    assert dm.get_join_replies(GROUP_ID) == ["已有欢迎"]
+    assert dm.get_join_replies(GROUP_ID) == ["\n已有欢迎\n\n请先看群公告\n"]
     assert dm.get_default_cooldown(other_group) == 42
 
     persisted = raw_store.load()
