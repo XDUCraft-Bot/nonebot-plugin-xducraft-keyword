@@ -2,7 +2,7 @@
 
 群关键词自动回复与新成员入群欢迎插件。支持按群独立维护规则、多种匹配模式、多段图文回复以及私聊免刷屏配置。
 
-如果需要部署包含全部插件的完整机器人，请阅读[整套机器人的安装说明](https://github.com/FlyingPig278/XDUCraft-bot)。
+如果需要部署包含全部插件的完整机器人，请阅读[整套机器人的安装说明](https://github.com/XDUCraft-Bot/XDUCraft-bot)。
 
 ## 功能与行为
 
@@ -19,8 +19,8 @@
 在现有 NoneBot 2.4.x 项目环境中，先安装 Core 核心包，再安装本插件：
 
 ```bash
-pip install "nonebot-plugin-xducraft-core[onebot] @ git+https://github.com/FlyingPig278/nonebot-plugin-xducraft-core.git@v0.3.0"
-pip install "nonebot-plugin-xducraft-keyword @ git+https://github.com/FlyingPig278/nonebot-plugin-xducraft-keyword.git@v0.1.0"
+pip install "nonebot-plugin-xducraft-core[onebot] @ git+https://github.com/XDUCraft-Bot/nonebot-plugin-xducraft-core.git@v0.3.0"
+pip install "nonebot-plugin-xducraft-keyword @ git+https://github.com/XDUCraft-Bot/nonebot-plugin-xducraft-keyword.git@v0.1.0"
 ```
 
 在已有项目的 `pyproject.toml` 中的 `plugins` 列表中追加模块，不要覆盖已有配置：
@@ -38,7 +38,7 @@ plugins = [
 
 插件的全局总开关与群功能开关默认均为关闭。两处开关均开启后自动回复才会生效。
 
-首先在 WebUI 管理面板的插件页面开启关键词回复插件，或者参考[不使用网页时启用插件](https://github.com/FlyingPig278/nonebot-plugin-xducraft-core#不使用网页时启用插件)在代码中单次启用。全局未开启时，管理指令不响应。
+首先在 WebUI 管理面板的插件页面开启关键词回复插件，或者参考[不使用网页时启用插件](https://github.com/XDUCraft-Bot/nonebot-plugin-xducraft-core#不使用网页时启用插件)在代码中单次启用。全局未开启时，管理指令不响应。
 
 接着在需要开启的群内启用该功能。若安装了 `nonebot-plugin-xducraft-features` 插件，群管理员可在群内发送 `/功能 on 关键词回复`；若未安装该插件，请在 WebUI 管理面板的群聊页面开启，或者由管理员在私聊中发送 `/关键词 <群号> on` 开启，也可以参考上述 Core 链接中的代码启用该群。
 
@@ -74,7 +74,7 @@ plugins = [
 ## 本地开发与测试
 
 ```bash
-pip install "nonebot-plugin-xducraft-core[onebot] @ git+https://github.com/FlyingPig278/nonebot-plugin-xducraft-core.git@v0.3.0"
+pip install "nonebot-plugin-xducraft-core[onebot] @ git+https://github.com/XDUCraft-Bot/nonebot-plugin-xducraft-core.git@v0.3.0"
 pip install -e ".[dev]"
 pytest
 python -m build
